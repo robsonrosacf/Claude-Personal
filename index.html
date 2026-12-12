@@ -701,14 +701,23 @@
   .day-kicker{font-family:var(--font-body);}
   .wk-sum-pct{font-family:var(--font-body);font-size:13px;}
   .result-rest{font-family:var(--font-body);font-weight:600;font-size:13px;line-height:1.4;color:#0a0c0b;opacity:0.75;margin-top:6px;}
-  .chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;}
-  .chips-label{font-weight:600;font-size:14px;color:var(--chalk-dim);margin:12px 0 8px;}
-  .chip{flex:1;min-width:52px;height:52px;border-radius:999px;border:2px solid transparent;background:var(--tile);color:var(--chalk);font-family:var(--font-display);font-size:20px;cursor:pointer;}
-  .chip.other{flex:1.4;font-size:14px;text-transform:uppercase;}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;}
+  .chips-label{font-size:12px;color:var(--chalk-dim);margin:10px 0 6px;}
+  .chip{flex:0 0 auto;min-width:44px;height:36px;padding:0 10px;border-radius:999px;border:1.5px solid transparent;background:var(--tile);color:var(--chalk);font-family:var(--font-body);font-weight:600;font-size:14px;cursor:pointer;}
+  .chip.other{font-weight:400;font-size:13px;color:var(--chalk-dim);}
   .chip.meta{border-color:var(--accent);}
   .chip.on{background:var(--accent);border-color:var(--accent);color:#0a0c0b;}
-  .chip-input{flex-basis:100%;}
+  input.chip-input.text-input{flex:0 0 96px;width:96px;height:36px;padding:0 12px;font-size:14px;border-radius:999px;}
   .chip-input[hidden]{display:none;}
+  .day-card .howwas{padding:14px 18px;}
+  .howwas .day-notes-label{font-size:14px;margin-bottom:2px;}
+  .howwas .howwas-sub{margin:0 0 8px;}
+  .howwas .howwas-comment{min-height:44px;font-size:13px;margin-bottom:8px;}
+  .howwas #hwSend{display:block;width:auto;margin:0 0 0 auto;padding:8px 20px;font-size:13px;background:none;border:1.5px solid var(--accent);color:var(--accent);border-radius:999px;}
+  .howwas .howwas-status{margin-top:4px;min-height:0;text-align:right;}
+  .athlete-result-actions button{padding:9px;font-size:13px;}
+  .last-time{font-size:12px;line-height:1.45;color:var(--chalk-dim);margin-top:10px;}
+  .last-time b{color:var(--chalk);font-weight:600;}
 </style>
 </head>
 <body>
@@ -3704,6 +3713,30 @@ function noteFromText(w){
   return null;
 }
 
+/* ---------- DA ÚLTIMA VEZ ----------
+   Só compara o que é comparável: bloco de um exercício casa pelo nome (com a carga, se houver);
+   bloco com vários casa quando exercícios e prescrições são os mesmos. */
+const PAUSA_INICIO = '2026-11-17';   // cirurgia: o que veio antes é marcado como tal
+const NOT_EXERCISE = ['antes de começar','referência','estratégia','baseline','nota','por quê','regra','controle','origem','ritmo','score','formato','como fazer','tendão','teste da conversa','registre','importante'];
+function blockKey(b){
+  if(['aquecimento','recovery','rest'].includes(b.category)) return '';
+  const items = b.items.filter(i => !NOT_EXERCISE.some(x => i.exercise.toLowerCase().startsWith(x)));
+  if(!items.length) return '';
+  const name = i => i.exercise.toLowerCase().replace(/\s*\([^)\d]*\)/g, '').trim();
+  if(items.length === 1) return name(items[0]);
+  return items.map(i => name(i) + '=' + String(i.prescribed).toLowerCase().trim()).join('|');
+}
+function lastTime(w, block){
+  const key = blockKey(block);
+  if(!key) return null;
+  const past = workouts.filter(x => x.date < w.date).sort((a,b) => b.date.localeCompare(a.date));
+  for(const x of past){
+    const b = x.blocks.find(y => y.done && y.done.trim() && !/^não realizado/i.test(y.done) && blockKey(y) === key);
+    if(b) return {date: x.date, result: rcCleanResult(b.done)};
+  }
+  return null;
+}
+
 function getWorkoutByDate(date){ return workouts.find(w => w.date === date); }
 
 /* ---------- TAB SWITCHING ---------- */
@@ -4034,6 +4067,11 @@ function renderHero(bodyEl){
         </div>`;
     });
     const scorable = !['aquecimento','recovery','rest'].includes(block.category);
+    const last = lastTime(w, block);
+    if(last){
+      const antes = w.date >= PAUSA_INICIO && last.date < PAUSA_INICIO;
+      html += `<div class="last-time">${antes ? 'Antes da cirurgia' : 'Da última vez'}, ${fmtDateShort(last.date)}: <b>${escapeHtml(last.result)}</b></div>`;
+    }
     if(scorable && athleteEditing === bi){
       html += `
         <div class="athlete-result-form">
@@ -4071,9 +4109,9 @@ function renderHero(bodyEl){
     html += `
     <div class="howwas">
       <div class="day-notes-label">Como foi</div>
-      <div class="howwas-sub">Nota do treino inteiro, de 0 a 10${alvo === null ? '' : ` · meta ${fmtNum(alvo)}`}</div>
+      <div class="howwas-sub">Nota do treino, 0 a 10${alvo === null ? '' : ` · meta ${fmtNum(alvo)}`}</div>
       ${chipsHtml('nota', alvo === null ? null : [alvo, alvo], [3,4,5,6], nota)}
-      <textarea class="text-input howwas-comment" id="hwComment" rows="3" placeholder="como foi, dor, o que adaptou">${escapeHtml(w.comment || '')}</textarea>
+      <textarea class="text-input howwas-comment" id="hwComment" rows="1" placeholder="como foi, dor, o que adaptou">${escapeHtml(w.comment || '')}</textarea>
       <button class="primary" id="hwSend">Enviar</button>
       <div class="howwas-status">${w.sentAt ? 'Enviado' : ''}</div>
     </div>`;

@@ -79,6 +79,7 @@ Menu (`nav.tabs`) com três abas: **ROBINHO** (`hoje`), **GUIA** (`guia`) e **M�
    - **"+ Resultado"** em cada bloco pontuável: texto livre (tempo, carga, reps) e **RPE em botões** em volta da meta do bloco (`targetRange` + `chipValues`, 3 ou 4 opções) mais "Outro" (0 a 10, aceita vírgula). Salva em `done` no formato `100kg · RPE 8`.
    - **"Como foi"**: nota em botões em volta da meta (`w.alvo`; sem ela, o bloco mais duro menos 2), "Outro", comentário e Enviar. Guarda `nota`, `comment`, `sentAt`.
    - Cada salvamento vai para a planilha do treinador (`RESULTS_URL`, fila offline). O treinador copia para o código.
+   - **Da última vez:** linha discreta no bloco com o resultado anterior comparável (`blockKey`, `lastTime`); antes de `PAUSA_INICIO` aparece como "Antes da cirurgia".
    - **Recados do treinador:** linhas `• Pendência:` e `• Feedback:` nas `notes` viram cartões (`splitCoachNotes`).
    - "Editar treino" e "ver lista completa" continuam.
 
